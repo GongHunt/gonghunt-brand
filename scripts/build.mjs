@@ -26,7 +26,9 @@ const variants = {
 const logoSizes = [16, 32, 48, 64, 128, 256, 512, 1024];
 const mascots = ['basic', 'raincoat', 'fur-hood'];
 const mascotSizes = [256, 512, 1024];
-const generatedDirs = ['logos', 'mascot', 'web', 'social', 'docs'];
+const generatedDirs = ['logos', 'mascot', 'web', 'social', 'docs', 'motion'];
+const introLoopHoldMs = 1300;
+const introSamples = 40;
 const pixelTolerance = 8;
 
 async function loadArt(name) {
@@ -53,6 +55,68 @@ async function loadMascot(name) {
   const [, , width, height] = viewBox.trim().split(/\s+/).map(Number);
   const inner = text.slice(text.indexOf(open) + open.length, text.lastIndexOf('</svg>'));
   return { name, text: `${text.trimEnd()}\n`, viewBox, width, height, inner };
+}
+
+async function loadSprout() {
+  return JSON.parse(await readFile(join(root, 'src', 'motion', 'sprout.json'), 'utf8'));
+}
+
+function bezier([x1, y1, x2, y2]) {
+  const at = (a, b, t) => 3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t;
+  return (x) => {
+    let low = 0;
+    let high = 1;
+    for (let step = 0; step < 40; step += 1) {
+      const mid = (low + high) / 2;
+      if (at(x1, x2, mid) < x) {
+        low = mid;
+      } else {
+        high = mid;
+      }
+    }
+    return at(y1, y2, (low + high) / 2);
+  };
+}
+
+const fixed = (value, digits) => Number(value.toFixed(digits));
+
+function introSvg(badge, sprout, { loop, background }) {
+  const { popMs, growDelayMs, growMs } = sprout.timing;
+  const total = growDelayMs + growMs + (loop ? introLoopHoldMs : 0);
+  const percent = (ms) => fixed((ms / total) * 100, 3);
+  const grow = bezier(sprout.easing.grow);
+  const reach = (x) => sprout.front.start + (sprout.front.end - sprout.front.start) * grow(x);
+  const repeat = loop ? 'infinite' : '1 both';
+  const center = badge.minX + badge.width / 2;
+  let style = `.moon{animation:pop ${total}ms cubic-bezier(${sprout.easing.pop.join(',')}) ${repeat}}`;
+  style += `@keyframes pop{0%{transform:scale(0)}${percent(popMs)}%,100%{transform:none}}`;
+  let strokes = '';
+  sprout.branches.forEach((branch, index) => {
+    const hidden = fixed(branch.length + branch.width, 1);
+    let frames = '';
+    for (let sample = 0; sample <= introSamples; sample += 1) {
+      const grown = Math.min(1, Math.max(0, (reach(sample / introSamples) - branch.start) / branch.span));
+      const offset = grown <= 0 ? hidden : fixed(branch.length * (1 - grown), 2);
+      frames += `${percent(growDelayMs + (growMs * sample) / introSamples)}%{stroke-dashoffset:${offset}}`;
+    }
+    style += `.b${index}{animation:b${index} ${total}ms linear ${repeat}}@keyframes b${index}{0%{stroke-dashoffset:${hidden}}${frames}100%{stroke-dashoffset:0}}`;
+    strokes += `<path class="b${index}" d="${branch.d}" fill="none" stroke="${ink}" stroke-width="${branch.width}" stroke-linecap="round" stroke-dasharray="${branch.length} ${fixed(branch.length * 2 + branch.width, 1)}"/>`;
+  });
+  style = `@media (prefers-reduced-motion:no-preference){${style}}`;
+  const margin = background ? badge.width / 4 : badge.width / 16;
+  const size = badge.width + margin * 2;
+  const frame = `${badge.minX - margin} ${badge.minY - margin} ${size} ${size}`;
+  const back = background ? `<rect x="${badge.minX - margin}" y="${badge.minY - margin}" width="${size}" height="${size}" rx="${badge.width / 16}" fill="${background}"/>` : '';
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${frame}" width="${size}" height="${size}"><style>.moon{transform-origin:${center}px ${center}px}${style}</style>` +
+    `<defs><clipPath id="disc"><circle cx="${center}" cy="${center}" r="${badge.width / 2}"/></clipPath></defs>${back}` +
+    `<g class="moon"><circle cx="${center}" cy="${center}" r="${badge.width / 2}" fill="${yellow}"/>` +
+    `<g clip-path="url(#disc)">${strokes}</g><path fill="${yellow}" d="${badge.d}"/></g></svg>\n`
+  );
+}
+
+function introSpec(sprout) {
+  return `${JSON.stringify({ colors: { disc: yellow, antler: ink }, viewBox: '0 0 512 512', ...sprout }, null, 2)}\n`;
 }
 
 function nestedMascot(mascot, { cx, cy, height }) {
@@ -300,6 +364,11 @@ async function outputs() {
   files.set('docs/social.svg', socialSvg(badge));
   files.set('docs/colors.svg', colorsSvg());
   files.set('docs/donts.svg', dontsSvg(badge));
+
+  const sprout = await loadSprout();
+  files.set(`motion/${brand}-intro.svg`, introSvg(badge, sprout, { loop: false }));
+  files.set(`motion/${brand}-intro-spec.json`, introSpec(sprout));
+  files.set('docs/cards/intro.svg', introSvg(badge, sprout, { loop: true, background: mist }));
   return files;
 }
 
