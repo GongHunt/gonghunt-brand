@@ -26,7 +26,11 @@ const variants = {
 const logoSizes = [16, 32, 48, 64, 128, 256, 512, 1024];
 const mascots = ['basic', 'raincoat', 'fur-hood'];
 const mascotSizes = [256, 512, 1024];
-const generatedDirs = ['logos', 'mascot', 'web', 'social', 'docs', 'motion'];
+const cream = '#FFF9E4';
+const botThemes = { light: ink, dark: cream };
+const botSizes = [256, 512, 1024];
+const botColumns = 6;
+const generatedDirs = ['logos', 'mascot', 'web', 'social', 'docs', 'motion', 'bot'];
 const introLoopHoldMs = 1300;
 const introSamples = 40;
 const pixelTolerance = 8;
@@ -59,6 +63,26 @@ async function loadMascot(name) {
 
 async function loadSprout() {
   return JSON.parse(await readFile(join(root, 'src', 'motion', 'sprout.json'), 'utf8'));
+}
+
+async function loadBot() {
+  const read = async (name) => JSON.parse(await readFile(join(root, 'src', 'bot', `${name}.json`), 'utf8'));
+  const shape = await read('shape');
+  const { gazes, poses } = await read('poses');
+  const names = new Set();
+  for (const pose of poses) {
+    if (!/^[a-z]+(-[a-z]+)*$/.test(pose.name ?? '') || !pose.label) {
+      throw new Error(`src/bot/poses.json의 자세마다 영문 소문자 name과 label이 있어야 해요(${JSON.stringify(pose.name)}).`);
+    }
+    if (names.has(pose.name)) {
+      throw new Error(`src/bot/poses.json에 ${pose.name} 자세가 두 번 있어요.`);
+    }
+    names.add(pose.name);
+    if (!((pose.gaze ?? 'up-right') in gazes)) {
+      throw new Error(`src/bot/poses.json의 ${pose.name} 자세가 없는 시선 ${pose.gaze}를 써요.`);
+    }
+  }
+  return { shape, gazes, poses };
 }
 
 function bezier([x1, y1, x2, y2]) {
@@ -117,6 +141,94 @@ function introSvg(badge, sprout, { loop, background }) {
 
 function introSpec(sprout) {
   return `${JSON.stringify({ colors: { disc: yellow, antler: ink }, viewBox: '0 0 512 512', ...sprout }, null, 2)}\n`;
+}
+
+function botEye({ shape, gazes }, pose, index) {
+  const side = index === 0 ? 'left' : 'right';
+  const [cx, cy] = shape.eye.centers[index];
+  const { width, height, radius } = shape.eye;
+  const look = gazes[pose.gaze ?? 'up-right'][side] ?? {};
+  const [moveX, moveY] = look.move ?? [0, 0];
+  const [lookX, lookY] = look.scale ?? [1, 1];
+  const size = pose.size ?? 1;
+  const open = pose.open?.[side] ?? 1;
+  const grow = Math.max(0, lookY * size - 1) * (height / 2);
+  const top = pose.lids?.top ?? {};
+  const tilt = (top.tilt ?? 0) * (index === 0 ? 1 : -1);
+  const eyeTop = cy - height / 2;
+  const lidX = cx - shape.lid.width / 2;
+  return (
+    `<g transform="translate(${moveX} ${moveY}) rotate(${look.tilt ?? 0} ${cx} ${cy})">` +
+    `<g transform="translate(${cx} ${cy}) scale(${fixed(lookX * size, 3)} ${fixed(lookY * size * open, 3)}) translate(${-cx} ${-cy})">` +
+    `<rect x="${cx - width / 2}" y="${eyeTop}" width="${width}" height="${height}" rx="${radius}" fill="${ink}"/></g>` +
+    `<rect x="${lidX}" y="${eyeTop - shape.lid.height}" width="${shape.lid.width}" height="${shape.lid.height}" fill="${yellow}" transform="translate(0 ${fixed((top.y ?? 0) - grow, 3)}) rotate(${tilt} ${cx} ${eyeTop})"/>` +
+    `<rect x="${lidX}" y="${eyeTop + height}" width="${shape.lid.width}" height="${shape.lid.height}" fill="${yellow}" transform="translate(0 ${fixed((pose.lids?.bottom?.y ?? 0) + grow, 3)})"/>` +
+    `</g>`
+  );
+}
+
+function botBody(bot, pose, antler, clip) {
+  const { disc, antler: horn, body } = bot.shape;
+  const [bx, by] = body.pivot;
+  const [scaleX, scaleY] = pose.body?.scale ?? [1, 1];
+  const lift = fixed(by + (pose.body?.y ?? 0), 3);
+  const branches = horn.branches.map((branch) => `<path d="${branch.d}" stroke-width="${branch.width}"/>`).join('');
+  const [pivotX, pivotY] = horn.pivot;
+  const antlers = horn.roots
+    .map(([x, y], index) => {
+      const side = index === 0 ? 'left' : 'right';
+      const mirror = index === 0 ? '' : ' scale(-1 1)';
+      return `<g transform="translate(${x} ${y})${mirror}"><g transform="rotate(${pose.antlers?.[side] ?? 0} ${pivotX} ${pivotY})">${branches}</g></g>`;
+    })
+    .join('');
+  const eyes = bot.shape.eye.centers.map((_, index) => botEye(bot, pose, index)).join('');
+  return (
+    `<defs><clipPath id="${clip}"><circle cx="${disc.cx}" cy="${disc.cy}" r="${disc.clip}"/></clipPath></defs>` +
+    `<g transform="translate(${bx} ${lift}) rotate(${pose.body?.tilt ?? 0}) scale(${scaleX} ${scaleY}) translate(${-bx} ${-by})">` +
+    `<g fill="none" stroke="${antler}" stroke-linecap="round" stroke-linejoin="round">${antlers}</g>` +
+    `<circle cx="${disc.cx}" cy="${disc.cy}" r="${disc.r}" fill="${yellow}"/>` +
+    `<g clip-path="url(#${clip})"><g transform="translate(${pose.eyes?.x ?? 0} ${pose.eyes?.y ?? 0})">${eyes}</g></g>` +
+    `</g>`
+  );
+}
+
+function botSvg(bot, pose, antler) {
+  const [, , width, height] = bot.shape.viewBox.split(/\s+/).map(Number);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${bot.shape.viewBox}" width="${width}" height="${height}">${botBody(bot, pose, antler, 'disc')}</svg>\n`;
+}
+
+function touchesEdge(buffer) {
+  const { width, height, data } = PNG.sync.read(buffer);
+  const filled = (x, y) => data[(y * width + x) * 4 + 3] > 0;
+  for (let x = 0; x < width; x += 1) {
+    if (filled(x, 0) || filled(x, height - 1)) {
+      return true;
+    }
+  }
+  for (let y = 0; y < height; y += 1) {
+    if (filled(0, y) || filled(width - 1, y)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function botSheetSvg(bot, theme) {
+  const cell = 160;
+  const row = 200;
+  const rows = Math.ceil(bot.poses.length / botColumns);
+  const width = botColumns * cell + 32;
+  const height = rows * row + 16;
+  const dark = theme === 'dark';
+  let body = dark ? `<rect width="${width}" height="${height}" rx="16" fill="${night}"/>` : '';
+  bot.poses.forEach((pose, index) => {
+    const x = 16 + (index % botColumns) * cell;
+    const y = 16 + Math.floor(index / botColumns) * row;
+    body += `<svg x="${x + 10}" y="${y}" width="140" height="140" viewBox="${bot.shape.viewBox}">${botBody(bot, pose, botThemes[theme], `disc-${pose.name}`)}</svg>`;
+    body += `<text x="${x + cell / 2}" y="${y + 158}" text-anchor="middle" font-family="${sans}" font-size="15" font-weight="600" fill="${dark ? paper : ink}">${pose.label}</text>`;
+    body += `<text x="${x + cell / 2}" y="${y + 178}" text-anchor="middle" font-family="${mono}" font-size="12" fill="${dark ? '#A3A6AB' : muted}">${pose.name}</text>`;
+  });
+  return sheet(width, height, body);
 }
 
 function nestedMascot(mascot, { cx, cy, height }) {
@@ -192,6 +304,7 @@ const guide = '#6B4EFF';
 const guideSoft = '#EBE8FF';
 const warn = '#E5484D';
 const mono = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+const sans = "Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
 
 function previewSvg(badge, mark) {
   const panel = (x, background, markPaint) =>
@@ -369,6 +482,25 @@ async function outputs() {
   files.set(`motion/${brand}-intro.svg`, introSvg(badge, sprout, { loop: false }));
   files.set(`motion/${brand}-intro-spec.json`, introSpec(sprout));
   files.set('docs/cards/intro.svg', introSvg(badge, sprout, { loop: true, background: mist }));
+
+  const bot = await loadBot();
+  for (const pose of bot.poses) {
+    for (const [theme, antler] of Object.entries(botThemes)) {
+      const base = `bot/${pose.name}/${brand}-bot-${pose.name}-${theme}`;
+      const svg = botSvg(bot, pose, antler);
+      files.set(`${base}.svg`, svg);
+      for (const size of botSizes) {
+        const image = png(svg, 'width', size);
+        if (touchesEdge(image)) {
+          throw new Error(`src/bot/poses.json의 ${pose.name} 자세가 판 가장자리에 닿아요. 몸이나 뿔을 덜 움직여 주세요.`);
+        }
+        files.set(`${base}-${size}.png`, image);
+      }
+    }
+  }
+  for (const theme of Object.keys(botThemes)) {
+    files.set(`docs/bot-${theme}.svg`, botSheetSvg(bot, theme));
+  }
   return files;
 }
 

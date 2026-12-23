@@ -1,0 +1,168 @@
+{
+  "gazes": {
+    "up-right": {
+      "left": { "move": [13, -13], "tilt": -30, "scale": [0.88, 0.85] },
+      "right": { "move": [8, -15], "tilt": -30, "scale": [0.62, 0.8] }
+    },
+    "up-left": {
+      "left": { "move": [-8, -15], "tilt": 30, "scale": [0.62, 0.8] },
+      "right": { "move": [-13, -13], "tilt": 30, "scale": [0.88, 0.85] }
+    },
+    "front": {},
+    "right": {
+      "left": { "move": [12, 0], "scale": [0.95, 1] },
+      "right": { "move": [8, 0], "scale": [0.65, 0.95] }
+    },
+    "left": {
+      "left": { "move": [-8, 0], "scale": [0.65, 0.95] },
+      "right": { "move": [-12, 0], "scale": [0.95, 1] }
+    },
+    "up": {
+      "left": { "move": [0, -9] },
+      "right": { "move": [0, -9] }
+    },
+    "down": {
+      "left": { "move": [0, 8], "scale": [1, 0.92] },
+      "right": { "move": [0, 8], "scale": [1, 0.92] }
+    },
+    "down-left": {
+      "left": { "move": [-8, 6], "scale": [0.65, 0.92] },
+      "right": { "move": [-12, 6], "scale": [0.95, 0.95] }
+    }
+  },
+  "poses": [
+    { "name": "idle", "label": "기본" },
+    {
+      "name": "work",
+      "label": "일하는 중",
+      "antlers": { "left": -8, "right": 6 },
+      "body": { "y": -1.5 }
+    },
+    {
+      "name": "happy",
+      "label": "기쁨",
+      "eyes": { "y": -4 },
+      "lids": { "bottom": { "y": -7 } },
+      "antlers": { "left": 6, "right": 6 },
+      "body": { "y": -5, "scale": [0.97, 1.03] }
+    },
+    {
+      "name": "sad",
+      "label": "슬픔",
+      "eyes": { "y": 4 },
+      "lids": { "top": { "y": 5, "tilt": -24 } },
+      "antlers": { "left": -58, "right": -58 },
+      "body": { "y": 3, "scale": [1.05, 0.94] }
+    },
+    {
+      "name": "surprised",
+      "label": "놀람",
+      "size": 1.2,
+      "eyes": { "y": -2 },
+      "antlers": { "left": 12, "right": 12 },
+      "body": { "y": -4, "scale": [0.97, 1.04] }
+    },
+    {
+      "name": "curious",
+      "label": "갸웃",
+      "size": 1.06,
+      "antlers": { "left": 10, "right": -12 },
+      "body": { "tilt": -8 }
+    },
+    { "name": "look-front", "label": "정면", "gaze": "front" },
+    { "name": "look-left", "label": "왼쪽 보기", "gaze": "left" },
+    { "name": "look-right", "label": "오른쪽 보기", "gaze": "right" },
+    { "name": "look-up", "label": "위 보기", "gaze": "up" },
+    { "name": "look-down", "label": "아래 보기", "gaze": "down" },
+    { "name": "look-up-left", "label": "왼쪽 위 보기", "gaze": "up-left" },
+    {
+      "name": "blink",
+      "label": "눈 감기",
+      "open": { "left": 0.1, "right": 0.1 }
+    },
+    {
+      "name": "wink",
+      "label": "윙크",
+      "open": { "right": 0.1 },
+      "lids": { "bottom": { "y": -2 } }
+    },
+    {
+      "name": "sleepy",
+      "label": "졸림",
+      "eyes": { "y": 1 },
+      "lids": { "top": { "y": 8 } },
+      "antlers": { "left": -18, "right": -18 },
+      "body": { "y": 1, "scale": [1.03, 0.97] }
+    },
+    {
+      "name": "wide",
+      "label": "눈 크게",
+      "size": 1.16,
+      "antlers": { "left": 6, "right": 6 }
+    },
+    {
+      "name": "focused",
+      "label": "집중",
+      "gaze": "front",
+      "eyes": { "x": 1, "y": 2 },
+      "lids": { "top": { "y": 5.5 } }
+    },
+    {
+      "name": "thinking",
+      "label": "골똘",
+      "gaze": "up-left",
+      "lids": { "top": { "y": 3 } },
+      "antlers": { "left": -10, "right": 8 },
+      "body": { "tilt": 3 }
+    },
+    {
+      "name": "proud",
+      "label": "뿌듯",
+      "gaze": "front",
+      "eyes": { "y": -5 },
+      "lids": { "bottom": { "y": -7 } },
+      "antlers": { "left": 6, "right": 6 },
+      "body": { "y": -1, "scale": [1, 1.03] }
+    },
+    {
+      "name": "cheer",
+      "label": "신남",
+      "eyes": { "y": -4 },
+      "lids": { "bottom": { "y": -7 } },
+      "antlers": { "left": -14, "right": -14 },
+      "body": { "y": -9, "scale": [0.96, 1.05] }
+    },
+    {
+      "name": "shy",
+      "label": "머쓱",
+      "gaze": "down-left",
+      "lids": { "bottom": { "y": -2 } },
+      "antlers": { "left": -22, "right": -22 },
+      "body": { "y": 1.5, "scale": [1.04, 0.96] }
+    },
+    {
+      "name": "oops",
+      "label": "앗",
+      "gaze": "down",
+      "lids": { "top": { "y": 3, "tilt": -14 } },
+      "antlers": { "left": -30, "right": -30 },
+      "body": { "y": 1, "tilt": -5 }
+    },
+    {
+      "name": "bored",
+      "label": "심심",
+      "gaze": "left",
+      "lids": { "top": { "y": 6 } },
+      "antlers": { "left": -12, "right": -16 },
+      "body": { "y": 1.5, "tilt": 4, "scale": [1.03, 0.97] }
+    },
+    {
+      "name": "sleeping",
+      "label": "잠",
+      "open": { "left": 0.1, "right": 0.1 },
+      "eyes": { "y": 3 },
+      "antlers": { "left": -40, "right": -40 },
+      "body": { "y": 2, "tilt": 6, "scale": [1.05, 0.95] }
+    }
+  ]
+}

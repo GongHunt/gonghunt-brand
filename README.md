@@ -95,6 +95,17 @@
 
 제스처, 움직이는 GIF, 다른 색 코스튬은 [마스코트 캔버스](https://claude.ai/artifact/HkuY4VEbqhKuBmyxhjLSSR)에서 봐요. 캔버스는 팀원만 열 수 있어요.
 
+## 공헌봇
+
+<a href="bot"><img src="docs/bot-light.svg" width="800" alt="공헌봇 자세 24가지를 밝은 바탕에 놓은 표"></a>
+
+<a href="bot"><img src="docs/bot-dark.svg" width="800" alt="같은 자세 24가지를 어두운 바탕에 놓은 표"></a>
+
+공헌봇은 서비스에서 일을 맡아 하는 캐릭터예요. 노랑 원판과 뿔은 배지와 같고, 기본 눈은 오른쪽 위를 봐요. 기분은 눈, 몸, 뿔의 자세로만 나타내요.
+
+- 자세마다 [`bot/<이름>/`](bot) 폴더에 SVG와 PNG(256, 512, 1024px)가 있어요. `light`는 밝은 바탕용(검정 뿔), `dark`는 어두운 바탕용(크림 뿔)이에요.
+- 기본, 일하는 중, 기쁨, 슬픔은 서비스의 작업 알림에 나오는 네 가지 상태예요.
+
 ---
 
 [로고 사용 안내](LICENSE.md) | [파일 고치는 법](CONTRIBUTING.md)
